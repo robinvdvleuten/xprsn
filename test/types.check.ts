@@ -24,7 +24,7 @@ if (isDiagnostic(error)) {
 const fn = compile("user.age > 18 and (discount ?? 0) > 0");
 export const evaluator: XprsnEvaluator = fn;
 fn({ user: { age: 30 }, discount: 5 });
-fn(); // values arg is optional
+fn();
 
 if (fn.isDiagnostic(error)) {
   const diagnostic: XprsnDiagnostic = error;
@@ -37,11 +37,9 @@ export const path: string[] = reads[0].path;
 export const dynamic: true | undefined = reads[0].dynamic;
 export const functions: string[] = fn.functions;
 export const sigs: XprsnSignature[] = signatures({ fmt: (n: number) => String(n) });
-signatures(); // registry arg is optional
+signatures();
 
-// funcs registry is optional and typed as functions
 compile("fmt(price)", { fmt: (n: number) => String(n) })({ price: 4.5 });
 
-// evaluate is the one-shot form
 export const out: any = evaluate("a + b", { a: 1, b: 2 });
 evaluate("lower(name)", { name: "X" }, { lower: (s: string) => s.toLowerCase() });

@@ -59,7 +59,6 @@ const FUNCS = {
   id: (x) => x,
   add: (a, b) => num(a) + num(b),
   len: (x) => (x == null ? 0 : text(x).length),
-  // Reducers: xprsn supplies the per-item lambda; the host owns iteration.
   sum: (arr, f) => asArr(arr).reduce((s, x) => s + num(f(x)), 0),
   count: (arr, f) => asArr(arr).filter((x) => f(x)).length,
   map: (arr, f) => asArr(arr).map(f),
@@ -70,7 +69,6 @@ const FUNCS = {
 };
 const PLAIN = ["id", "add", "len"];
 const REDUCERS = ["sum", "count", "map", "first"];
-// Method names for the postfix `expr.m()` path (get() + m.apply in lib/index.js).
 // A base lacking the method makes the lookup null -> TypeError, which is expected.
 const METHODS = [
   "trim",
@@ -127,7 +125,6 @@ function buildExpr(data, depth) {
   }
 
   if (kind === 4) {
-    // Elvis shorthand a ?: b
     const c = buildExpr(data, depth - 1);
     const e = buildExpr(data, depth - 1);
     return `(${c} ?: ${e})`;
@@ -159,8 +156,6 @@ function buildExpr(data, depth) {
   }
 
   if (kind === 8) {
-    // Function call. Either a reducer with an arrow lambda (exercises the
-    // lambda VALUE + child-scope binding), or a plain N-ary registry call.
     if (data.consumeBoolean()) {
       const r = REDUCERS[data.consumeIntegralInRange(0, REDUCERS.length - 1)];
       const coll = buildExpr(data, depth - 1);
@@ -179,7 +174,7 @@ function buildExpr(data, depth) {
   }
 
   if (kind === 9) {
-    // Method call: postfix get() + m.apply. Zero args keeps most calls valid.
+    // Zero args keeps most calls valid.
     const e = buildExpr(data, depth - 1);
     const m = METHODS[data.consumeIntegralInRange(0, METHODS.length - 1)];
     return `(${e}).${m}()`;
@@ -247,12 +242,8 @@ const checkDiag = (e, src, required, fn) => {
     throw new Error("invalid diagnostic span");
 };
 
-// Prototype-pollution canary — defense-in-depth alongside jazzer's native
-// prototype-pollution detector (enabled in strong mode via fuzz/hooks.js). The
-// detector catches assignments that add prototype properties; this canary also
-// covers what its docs say it misses — reassignment or deletion of existing
-// members — by pinning the own-key count and the identity of core methods to
-// the pristine baseline captured once at load. Cheap: a length and two `===`.
+// Catches reassigned or deleted Object.prototype members, which jazzer's
+// prototype-pollution detector misses.
 const OP = Object.prototype;
 const PROTO_KEYS = Object.getOwnPropertyNames(OP).length;
 // Captured for identity comparison alone, never called — `unbound-method` reads
@@ -300,8 +291,6 @@ export function fuzz(data) {
     if (JSON.stringify(values) !== snap) throw new Error("values mutated");
   }
 
-  // Determinism: the same compiled fn on the same (unmutated) input must yield
-  // a deep-equal result. Only meaningful once the first eval succeeded.
   if (ok) {
     let second;
     try {

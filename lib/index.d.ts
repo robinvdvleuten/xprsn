@@ -1,7 +1,3 @@
-/**
- * Hand-written declarations — bundler type generation is disabled.
- */
-
 import type { Diagnostic, Relocation } from "waarmerk";
 
 export type XprsnErrorCode =
