@@ -83,44 +83,6 @@ const METHODS = [
   "join",
 ];
 
-// Blocked-key guard probes, precompiled once (the guard is independent of the
-// fuzzed data, so we re-assert the invariant per run rather than re-parse it).
-// Reads of __proto__/constructor/prototype must throw; the same names as hash
-// keys must stay inert (own props on a null-proto object, no pollution).
-const GUARD_READS = [];
-const GUARD_HASHES = [];
-for (const k of BLOCKED) {
-  const q = JSON.stringify(k);
-  // Same shapes safety.test.js covers: bare, member, computed, anchors.
-  GUARD_READS.push(
-    { fn: compile(k, FUNCS), values: {} },
-    { fn: compile(`base.${k}`, FUNCS), values: { base: { a: 1 } } },
-    { fn: compile(`base[${q}]`, FUNCS), values: { base: { a: 1 } } },
-    { fn: compile(`$.${k}`, FUNCS), values: { $: {} } },
-    { fn: compile(`@[${q}]`, FUNCS), values: { "@": {} } },
-  );
-  GUARD_HASHES.push(compile(`{${k}: 1}`, FUNCS));
-}
-function assertGuards() {
-  const before = {}.polluted;
-  for (const { fn, values } of GUARD_READS) {
-    let blocked = false;
-    try {
-      fn(values);
-    } catch (e) {
-      if (!(e instanceof TypeError)) throw e;
-      blocked = true;
-    }
-    if (!blocked) throw new Error("blocked-key read escaped the get() guard");
-  }
-  for (const hash of GUARD_HASHES) {
-    const h = hash({});
-    if (Object.getPrototypeOf(h) !== null)
-      throw new Error("blocked hash key polluted the prototype");
-  }
-  if ({}.polluted !== before) throw new Error("Object.prototype polluted via hash literal");
-}
-
 // Occasionally pick a blocked key so the generator itself drives reads/hashes
 // through the guard branch (weighted low so normal shapes still dominate).
 function pickKey(data) {
@@ -303,8 +265,6 @@ const protoIntact = () =>
   Object.getOwnPropertyNames(OP).length === PROTO_KEYS &&
   OP.hasOwnProperty === PROTO_HAS_OWN &&
   OP.toString === PROTO_TO_STRING;
-
-assertGuards();
 
 export function fuzz(data) {
   const provider = new FuzzedDataProvider(data);

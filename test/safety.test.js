@@ -86,6 +86,22 @@ test("a key that only becomes a blocked name once coerced is blocked", () => {
   assert.strictEqual(evaluate("a[b]", { a: { 3: "x" }, b: 3 }), "x", "and still coerce to strings");
 });
 
+test("every blocked key is blocked in every read shape, and inert as a hash key", () => {
+  for (const k of ["__proto__", "constructor", "prototype"]) {
+    const q = JSON.stringify(k);
+    for (const [src, values] of [
+      [k, {}],
+      [`base.${k}`, { base: { a: 1 } }],
+      [`base[${q}]`, { base: { a: 1 } }],
+      [`$.${k}`, { $: {} }],
+      [`@[${q}]`, { "@": {} }],
+    ])
+      assert.throws(() => evaluate(src, values), { code: "XPRSN_BLOCKED_KEY" }, src);
+    assert.strictEqual(Object.getPrototypeOf(evaluate(`{${k}: 1}`)), null, `{${k}: 1}`);
+  }
+  assert.strictEqual({}.polluted, undefined);
+});
+
 test("hash literals cannot pollute prototypes", () => {
   const before = {}.polluted;
   const h = evaluate('{"__proto__": {"polluted": true}}');
