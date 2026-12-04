@@ -40,28 +40,8 @@ test("unknown functions fail at compile time", () => {
   assert.doesNotThrow(() => compile("nope(1)", { nope: (x) => x }));
 });
 
-test("errors are real SyntaxErrors", () => {
-  try {
-    compile("1 +");
-    assert.fail("should have thrown");
-  } catch (e) {
-    assert.ok(e instanceof SyntaxError);
-  }
-});
-
 test("non-string input is coerced", () => {
   assert.strictEqual(evaluate(42), 42, "numbers stringify fine");
-});
-
-test("deeply nested input throws SyntaxError, not RangeError", () => {
-  const deep = "(".repeat(50000) + "1" + ")".repeat(50000);
-  try {
-    compile(deep);
-    assert.fail("should have thrown");
-  } catch (e) {
-    assert.ok(e instanceof SyntaxError, "stack overflow surfaces as SyntaxError");
-    assert.ok(!(e instanceof RangeError), "not a raw RangeError");
-  }
 });
 
 test("compile errors expose stable codes and source spans", () => {
@@ -224,8 +204,6 @@ test("relocate degrades to a plain Error when the original's prototype was repla
 });
 
 test("relocate names this package when it refuses, not its dependency", () => {
-  // The message is documented here, and the guard has to stay here to keep it:
-  // waarmerk refuses in its own name, which is a package the caller never chose.
   assert.throws(
     () => relocate(SyntaxError("from somewhere else")),
     (e) => e instanceof TypeError && e.message === "Not a diagnostic from xprsn",

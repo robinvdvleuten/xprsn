@@ -12,7 +12,7 @@ Grammar, lowest to highest: `ternary` → `expr` (`BIN`) → `unary` → `postfi
 
 ## Safety
 
-- Compose closures that already exist in the shipped source. `test/safety.test.js` greps `lib/index.js` for `\beval\b`, `Function(`, and `new Function`, so comments in `lib/` have to avoid those spellings. The suite runs under `--disallow-code-generation-from-strings`.
+- Compose closures that already exist in the shipped source. The suite runs under `--disallow-code-generation-from-strings` at 100% coverage of `lib/`, so any string-to-code construct the library reaches throws in a test.
 - `get()` is the security boundary. Every dynamic key read (property, index, method lookup, bare name) goes through it. It blocks `__proto__`, `constructor`, and `prototype`, which closes `x.constructor.constructor(...)`.
 - Hash literals are `Object.create(null)`, so `{"__proto__": x}` is data. Object membership uses `Object.hasOwn`.
 - Registry functions resolve at compile time from the map passed to `compile`.

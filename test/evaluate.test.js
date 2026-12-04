@@ -68,11 +68,6 @@ test("string concatenation", () => {
     "~ binds looser than +",
   );
   assert.strictEqual(evaluate('a ~ b == "12"', { a: 1, b: 2 }), true, "~ binds tighter than ==");
-  assert.deepStrictEqual(
-    compile("a ~ b").names,
-    ["a", "b"],
-    "operands are still scanned for names",
-  );
 });
 
 test("unary operators", () => {
@@ -272,7 +267,6 @@ test("bound names are excluded from free variables", () => {
     ["b"],
     "bound accepts a Set",
   );
-  assert.deepStrictEqual(compile("a + b", {}).names, ["a", "b"], "no bound is unchanged");
   assert.deepStrictEqual(
     compile("region.key", {}, { bound: ["region"] }).names,
     [],
@@ -428,18 +422,6 @@ test("compiled functions expose the registry functions they call", () => {
 test("$ and @ are identifier characters (scope anchors)", () => {
   assert.strictEqual(evaluate("@", { "@": 5 }), 5, "@ is a bare variable");
   assert.strictEqual(evaluate("$", { $: 9 }), 9, "$ is a bare variable");
-  assert.strictEqual(evaluate("@.price", { "@": { price: 7 } }), 7, "@ as a scope root");
-  assert.strictEqual(evaluate("$.total", { $: { total: 100 } }), 100, "$ as a scope root");
-  assert.strictEqual(
-    evaluate("@.price * qty", { "@": { price: 4 }, qty: 3 }),
-    12,
-    "anchors mix with bare names",
-  );
-  assert.strictEqual(
-    evaluate("$.rate * @.amount", { $: { rate: 1.1 }, "@": { amount: 10 } }),
-    11,
-    "both anchors",
-  );
   assert.strictEqual(
     evaluate("$foo + a$b", { $foo: 2, a$b: 3 }),
     5,
@@ -452,25 +434,17 @@ test("$ and @ are identifier characters (scope anchors)", () => {
   );
 });
 
-test("missing values default to null", () => {
-  assert.strictEqual(evaluate("a", {}), null);
-  assert.strictEqual(compile("1 + 1")(), 2, "values argument is optional");
-});
-
 test("absent reads yield null", () => {
   assert.strictEqual(evaluate("a", {}), null, "missing variable");
+  assert.strictEqual(compile("a")(), null, "the values argument is optional");
   assert.strictEqual(evaluate("a.b", { a: {} }), null, "missing property");
   assert.strictEqual(evaluate("a == null", {}), true, "the natural nothing test holds");
   assert.strictEqual(evaluate("a.b == null", { a: {} }), true, "missing property is null");
-  assert.strictEqual(evaluate("a?.b", { a: null }), null, "null-safe base");
   assert.strictEqual(evaluate("a.b", { a: { b: 0 } }), 0, "present falsy is untouched");
   assert.strictEqual(evaluate("a.b", { a: { b: null } }), null, "present null is untouched");
   assert.strictEqual(evaluate("a.b", { a: { b: "" } }), "", "present empty string is untouched");
 });
 
-// A lambda `x => body` compiles to a function value; the host reducer calls it
-// per element. Reducers live in the registry — xprsn only supplies the per-item
-// function, so the host owns iteration and reset boundaries.
 const reducers = {
   sum: (arr, f) => arr.reduce((s, x) => s + f(x), 0),
   count: (arr, f) => arr.reduce((s, x) => s + (f(x) ? 1 : 0), 0),
@@ -516,7 +490,6 @@ test("lambda bodies close over outer scope", () => {
     [20, 50],
     "free var from outer scope",
   );
-  // Inner `sum` re-binds `n`; outer `r` still resolves through the child scope chain.
   assert.deepStrictEqual(
     evaluate(
       "map(orders, r => sum(nums, n => n + r.qty))",

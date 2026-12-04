@@ -4,11 +4,7 @@
   "testRunner": "tap",
   "tap": {
     "testFiles": ["test/*.test.js"],
-    "nodeArgs": [
-      "--test-reporter=tap",
-      "--test-skip-pattern=string-to-code",
-      "--disallow-code-generation-from-strings"
-    ]
+    "nodeArgs": ["--test-reporter=tap", "--disallow-code-generation-from-strings"]
   },
   "mutate": ["lib/*.js"],
   "reporters": ["clear-text", "progress", "html"],
