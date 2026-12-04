@@ -3,6 +3,8 @@
   // Reached by `tsc` through tsconfig's `include`, not by an import or a script
   // path, so it sits outside the graph fallow walks from package.json.
   "entry": ["test/types.check.ts"],
+  // Handed to jazzer on paths `fuzz/run.js` builds at run time.
+  "supportEntry": ["fuzz/*.fuzz.js", "fuzz/hooks.js"],
   // Stryker resolves `testRunner: "tap"` to this package by naming convention at
   // run time, so no import or script path names it.
   "ignoreDependencies": ["@stryker-mutator/tap-runner"],

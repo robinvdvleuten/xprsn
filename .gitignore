@@ -1,13 +1,8 @@
 .fuzz-corpus/
-.fuzz-corpus/
 coverage/
 node_modules/
 reports/
 .stryker-tmp/
 
-# libFuzzer artifacts — written under fuzz/ via -artifact_prefix=fuzz/
-fuzz/crash-*
-fuzz/leak-*
-fuzz/oom-*
-fuzz/slow-unit-*
-fuzz/timeout-*
+# libFuzzer artifacts, written by fuzz/run.js
+fuzz/artifacts/
