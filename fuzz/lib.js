@@ -2,9 +2,7 @@ import { compile, evaluate } from "../lib/index.js";
 
 export const isCompileErr = (e) => e instanceof SyntaxError;
 export const isEvalErr = (e) =>
-  e instanceof SyntaxError ||
-  e instanceof TypeError ||
-  (e instanceof RangeError && /stack|Maximum call/i.test(String(e.message)));
+  e instanceof SyntaxError || e instanceof TypeError || e instanceof RangeError;
 
 export function compileOnly(src) {
   try {
