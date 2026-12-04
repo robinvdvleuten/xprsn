@@ -8,7 +8,7 @@ Work is done when `npm run check` is green. Scripts live in `package.json`. Run 
 
 A closure compiler: one regex tokenizes, a precedence-climbing parser emits nested arrows, `compile(expr)` returns `(values) => result`. No AST, no string-to-code path. Parser state (`toks`, `i`, `fns`, ...) is module-level and reset by every `compile`; parsing is synchronous. A node carries what the parser learned about it: a bare name's `read`, a call's `raw`.
 
-Grammar, lowest to highest: `ternary` → `expr` (`PREC`) → `unary` → `postfix` → `primary`.
+Grammar, lowest to highest: `ternary` → `expr` (`BIN`) → `unary` → `postfix` → `primary`.
 
 ## Safety
 

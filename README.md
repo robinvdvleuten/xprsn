@@ -4,7 +4,7 @@ A tiny expression language for JavaScript. It evaluates expressions your users w
 
 Each expression is parsed into a chain of plain closures, so there is no `eval` and no `new Function` anywhere in the library. Because nothing is turned into JavaScript source, xprsn works unchanged under a strict Content Security Policy, where the usual `new Function` shortcut is blocked outright. That makes it a fit wherever the expression is written by someone other than you — a rule in a form builder, a filter in a query UI, a formula in a spreadsheet cell, a condition on a workflow step.
 
-- **Tiny.** 2.4 kB minified and brotlied, including its one dependency.
+- **Tiny.** About 2 kB minified and brotlied, plus its one dependency; `npm run size` holds it to a budget.
 - **CSP-safe.** Runs under `script-src 'self'`. A Playwright suite loads the published file under that policy, and the tests run on `node --disallow-code-generation-from-strings`.
 - **Hardened.** `__proto__`, `constructor` and `prototype` are rejected on every read, closing the `x.constructor.constructor(...)` route to `Function`. 100% branch coverage, plus three fuzz targets.
 - **Forgiving.** A missing key or unknown variable reads as `null` instead of crashing — the syntax is meant for people who don't write code.
@@ -74,7 +74,7 @@ xprsn evaluates one expression against one values object and returns one value. 
 - Expressions come from your users, and storing them as strings in a database or config file is the natural thing to do.
 - You'd otherwise reach for `new Function`, and either can't (strict CSP, a runtime without string-to-code) or would rather not.
 - The people writing expressions are not programmers, so the syntax has to be typeable and forgiving — a missing key reads as `null` rather than crashing.
-- Bundle size is a real constraint. The whole language is 2.4 kB minified and brotlied.
+- Bundle size is a real constraint.
 
 **Look elsewhere when:**
 
@@ -217,7 +217,7 @@ Errors produced by xprsn keep their `SyntaxError` or `TypeError` class and expos
 - `start`: the zero-based source offset;
 - `end`: the exclusive source offset.
 
-The codes are `XPRSN_SYNTAX`, `XPRSN_UNKNOWN_FUNCTION`, `XPRSN_TOO_DEEP`, `XPRSN_NULL_BASE`, `XPRSN_BLOCKED_KEY`, and `XPRSN_NOT_CALLABLE`. End-of-input syntax errors use an empty span at the expression length. A computed property failure spans the bracket operation, because its runtime key may not occur literally in the source.
+The codes are `XPRSN_SYNTAX`, `XPRSN_UNKNOWN_FUNCTION`, `XPRSN_TOO_DEEP`, `XPRSN_NULL_BASE`, `XPRSN_BLOCKED_KEY`, `XPRSN_NOT_CALLABLE`, and `XPRSN_PENDING_VALUE`. End-of-input syntax errors use an empty span at the expression length. A computed property failure spans the bracket operation, because its runtime key may not occur literally in the source.
 
 Together they are enough to underline the offending characters back to whoever wrote the expression:
 
