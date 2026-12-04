@@ -23,6 +23,7 @@ test("syntax errors", () => {
   assert.throws(() => compile("a."), SyntaxError);
   assert.throws(() => compile("a.1"), SyntaxError, "property names must be identifiers");
   assert.throws(() => compile("a.+"), /Unexpected \+/, "property names must be identifiers");
+  assert.throws(() => compile('a["trim"]()'), /Unexpected \(/, "a computed key takes no call");
   assert.throws(() => compile("1 ? 2"), SyntaxError, "unterminated ternary");
   assert.throws(() => compile("1 ? 2 :"), /Unexpected end of expression/, "ternary missing else");
   assert.throws(() => compile("a ??"), /Unexpected end of expression/);
