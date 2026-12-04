@@ -376,12 +376,22 @@ test("a param named for a blocked key stays inert", () => {
   assert.strictEqual({}.polluted, before, "Object.prototype is untouched");
 });
 
-test("tokenizer resists repeated unterminated quote prefixes", () => {
-  const n = 30_000;
-  const t0 = Date.now();
-  for (const q of ['"', "'"]) {
-    const src = q + ("\\" + q).repeat(n);
-    assert.throws(() => compile(src), SyntaxError, q + " quote input is rejected");
-  }
-  assert.ok(Date.now() - t0 < 1500, "completes without quadratic rescanning");
+test("tokenizer stays linear on repeated unterminated quote prefixes", () => {
+  // A size ratio, not a wall-clock budget: a slow machine slows both sizes
+  // alike. 8x the input costs about 8x when linear, about 64x when every quote
+  // rescans the rest. The fastest of several runs drops GC and JIT spikes.
+  const fastest = (n) => {
+    const srcs = ['"', "'"].map((q) => q + ("\\" + q).repeat(n));
+    let best = Infinity;
+    for (let k = 0, spent = 0; k < 50 && spent < 200; k++) {
+      const t0 = performance.now();
+      for (const src of srcs) assert.throws(() => compile(src), SyntaxError);
+      const t = performance.now() - t0;
+      best = Math.min(best, t);
+      spent += t;
+    }
+    return best;
+  };
+  const ratio = fastest(16_000) / fastest(2_000);
+  assert.ok(ratio < 20, `8x the input took ${ratio.toFixed(1)}x the time`);
 });
