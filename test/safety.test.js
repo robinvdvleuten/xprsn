@@ -130,6 +130,14 @@ test("runtime diagnostics identify the failing read operation", () => {
   // A missing method normalizes to null, which still has to reach the guard as a
   // diagnostic rather than as the engine's own error.
   check("a.m()", { a: {} }, "XPRSN_NOT_CALLABLE", 2, 5);
+  // `in` blames its whole right operand; null must not reach Object.hasOwn.
+  check('"a" in x', { x: null }, "XPRSN_NOT_CONTAINER", 7, 8);
+  check('"a" in x', {}, "XPRSN_NOT_CONTAINER", 7, 8);
+  check('"a" in null', {}, "XPRSN_NOT_CONTAINER", 7, 11);
+  check('"a" in x.y', { x: {} }, "XPRSN_NOT_CONTAINER", 7, 10);
+  // Other primitives keep answering through Object.hasOwn.
+  assert.strictEqual(compile("1 in n")({ n: 1 }), false);
+  assert.strictEqual(compile("1 in b")({ b: true }), false);
 });
 
 test("runtime diagnostic provenance is scoped to its evaluator", () => {
@@ -142,6 +150,8 @@ test("runtime diagnostic provenance is scoped to its evaluator", () => {
   assert.ok(first.isDiagnostic(one));
   assert.ok(first.isDiagnostic(two), "repeated calls keep the same evaluator origin");
   assert.strictEqual(second.isDiagnostic(one), false);
+  const member = compile('"a" in x');
+  assert.ok(member.isDiagnostic(caught(() => member({}))), "an `in` fault is the evaluator's");
 
   const compileError = caught(() => compile("1 +"));
   assert.ok(isDiagnostic(compileError));

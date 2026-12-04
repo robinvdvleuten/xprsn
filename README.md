@@ -217,7 +217,7 @@ Errors produced by xprsn keep their `SyntaxError` or `TypeError` class and expos
 - `start`: the zero-based source offset;
 - `end`: the exclusive source offset.
 
-The codes are `XPRSN_SYNTAX`, `XPRSN_UNKNOWN_FUNCTION`, `XPRSN_TOO_DEEP`, `XPRSN_NULL_BASE`, `XPRSN_BLOCKED_KEY`, `XPRSN_NOT_CALLABLE`, and `XPRSN_PENDING_VALUE`. End-of-input syntax errors use an empty span at the expression length. A computed property failure spans the bracket operation, because its runtime key may not occur literally in the source.
+The codes are `XPRSN_SYNTAX`, `XPRSN_UNKNOWN_FUNCTION`, `XPRSN_TOO_DEEP`, `XPRSN_NULL_BASE`, `XPRSN_BLOCKED_KEY`, `XPRSN_NOT_CALLABLE`, `XPRSN_PENDING_VALUE`, and `XPRSN_NOT_CONTAINER`. End-of-input syntax errors use an empty span at the expression length. A computed property failure spans the bracket operation, because its runtime key may not occur literally in the source.
 
 Together they are enough to underline the offending characters back to whoever wrote the expression:
 
@@ -240,7 +240,7 @@ Expressions can only read the data you pass in:
 
 - Every property read (`a.b`, `a[b]`, method lookup, and bare variable names) goes through a guard that rejects `__proto__`, `constructor`, and `prototype`. This blocks the `x.constructor.constructor(...)` route to `Function`.
 - Hash literals are built on null-prototype objects, so `{"__proto__": …}` is plain data and cannot pollute `Object.prototype`.
-- `in` on objects checks own properties only; inherited properties are not visible.
+- `in` on objects checks own properties only; inherited properties are not visible. A `null` or absent right operand throws `XPRSN_NOT_CONTAINER`.
 - There are no assignment operators, so expressions cannot modify your data.
 - Functions resolve from the registry you provide, at compile time.
 - Lambdas (`r => r.price`) compile to function values, but an expression can't call one; only your registry functions can. Reads inside a lambda still go through the guard, so they open no route to `Function`.

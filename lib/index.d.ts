@@ -7,7 +7,8 @@ export type XprsnErrorCode =
   | "XPRSN_NULL_BASE"
   | "XPRSN_BLOCKED_KEY"
   | "XPRSN_NOT_CALLABLE"
-  | "XPRSN_PENDING_VALUE";
+  | "XPRSN_PENDING_VALUE"
+  | "XPRSN_NOT_CONTAINER";
 
 /**
  * The fields and their meanings are waarmerk's; this names the code union they
