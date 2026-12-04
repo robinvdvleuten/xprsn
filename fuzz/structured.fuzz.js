@@ -4,64 +4,36 @@ import { FuzzedDataProvider } from "@jazzer.js/core";
 import { compile, isDiagnostic } from "../lib/index.js";
 import { isCompileErr, isEvalErr } from "./lib.js";
 
-const OPS = [
-  "+",
-  "-",
-  "*",
-  "/",
-  "%",
-  "**",
-  "~",
-  "==",
-  "!=",
-  "<",
-  ">",
-  "<=",
-  ">=",
-  "and",
-  "or",
-  "&&",
-  "||",
-  "??",
-  "in",
-];
 const KEYS = ["a", "b", "c", "x", "y", "z", "foo", "bar", "val", "n"];
 
-// UNARY and BLOCKED are read out of the library source rather than restated.
-// A copy that drifted would leave the generator emitting the old set, so the
-// operator or key it stopped emitting is exactly the one no longer being
-// fuzzed — and BLOCKED is the list get() guards on. A source shape this cannot
-// read throws instead of yielding a short list.
-const LIB = readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
-
-const bodyOf = (re, name) => {
-  const found = LIB.match(re);
-  if (!found) throw new Error(`fuzz: cannot read ${name} out of lib/index.js`);
-  return found[1];
+// The operators, blocked keys and diagnostic codes are read out of the shipped
+// files rather than restated: a copy that drifted would stop fuzzing exactly
+// what it no longer lists. A source shape this cannot read throws instead of
+// yielding a short list.
+const read = (file, re, item, name) => {
+  const found = readFileSync(new URL(`../lib/${file}`, import.meta.url), "utf8").match(re);
+  const items = found ? [...found[1].matchAll(item)].map(([, quoted, bare]) => quoted ?? bare) : [];
+  if (!items.length) throw new Error(`fuzz: cannot read ${name} out of lib/${file}`);
+  return items;
 };
-
-const nonEmpty = (keys, name) => {
-  if (!keys.length) throw new Error(`fuzz: ${name} in lib/index.js read as empty`);
-  return keys;
-};
+// A row key at the start of a table row, quoted or bare.
+const ROW_KEY = /(?:^|[{,])\s*(?:"([^"]+)"|([A-Za-z_$][\w$]*))\s*:/g;
+const tableKeys = (name) =>
+  read("index.js", new RegExp(`\\bconst ${name} = table\\(\\{([^}]*)\\}\\)`), ROW_KEY, name);
 
 // A word operator needs a separator before its operand; a symbol does not.
 const spaced = (op) => (/\w$/.test(op) ? `${op} ` : op);
 
-const UNARY = nonEmpty(
-  [
-    ...bodyOf(/\bconst UNARY = table\(\{([^}]*)\}\)/, "UNARY").matchAll(
-      /(?:"([^"]+)"|([A-Za-z_$][\w$]*))\s*:/g,
-    ),
-  ].map(([, quoted, bare]) => quoted ?? bare),
-  "UNARY",
-).map(spaced);
-
-const BLOCKED = nonEmpty(
-  [...bodyOf(/\bconst BLOCKED = new Set\(\[([^\]]*)\]\)/, "BLOCKED").matchAll(/"([^"]+)"/g)].map(
-    ([, key]) => key,
-  ),
+const OPS = tableKeys("BIN");
+const UNARY = tableKeys("UNARY").map(spaced);
+const BLOCKED = read(
+  "index.js",
+  /\bconst BLOCKED = new Set\(\[([^\]]*)\]\)/,
+  /"([^"]+)"/g,
   "BLOCKED",
+);
+const CODES = new Set(
+  read("index.d.ts", /\btype XprsnErrorCode =([^;]*);/, /"([^"]+)"/g, "XprsnErrorCode"),
 );
 
 // Registry passed to compile so the fuzzer exercises the function-call and
@@ -295,14 +267,6 @@ function buildValues(data, names) {
   return vals;
 }
 
-const CODES = new Set([
-  "XPRSN_SYNTAX",
-  "XPRSN_UNKNOWN_FUNCTION",
-  "XPRSN_TOO_DEEP",
-  "XPRSN_NULL_BASE",
-  "XPRSN_BLOCKED_KEY",
-  "XPRSN_NOT_CALLABLE",
-]);
 const checkDiag = (e, src, required, fn) => {
   if (!isDiagnostic(e)) {
     if (required || Object.hasOwn(e, "code")) throw new Error("xprsn error lacks provenance");
