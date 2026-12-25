@@ -68,7 +68,7 @@
     "oxlint-tsgolint": "^7.0.2001",
     "playwright": "^1.61.1",
     "size-limit": "^14.0.0",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "overrides": {
     "glob": "^14.0.8",
