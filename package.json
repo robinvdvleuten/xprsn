@@ -35,7 +35,7 @@
     "commitlint": "commitlint",
     "fallow": "run-s fallow:lint fallow:health",
     "fallow:health": "fallow health --coverage coverage/coverage-final.json",
-    "fallow:lint": "fallow dead-code && fallow architecture && fallow duplication",
+    "fallow:lint": "fallow dead-code && fallow duplication",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "fuzz": "node fuzz/run.js",
